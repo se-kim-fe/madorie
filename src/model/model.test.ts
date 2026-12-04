@@ -76,3 +76,23 @@ describe('ops', () => {
     expect(findIssues(plan).get('a')?.outside).toBe(true);
   });
 });
+
+describe('clonePlan', () => {
+  it('下絵以外は深いコピー', async () => {
+    const { clonePlan } = await import('./clone');
+    const p: Plan = { rooms: [], openings: [], furniture: [f()], underlay: { src: 'data:image/png;base64,AA', pxW: 1, pxH: 1, x: 0, y: 0, cmPerPx: 1, opacity: 1, visible: true } };
+    const c = clonePlan(p);
+    expect(c).toEqual(p);
+    expect(c.furniture[0]).not.toBe(p.furniture[0]);
+    expect(c.underlay).not.toBe(p.underlay);
+    c.underlay!.opacity = 0.2;
+    expect(p.underlay!.opacity).toBe(1);
+  });
+  it('History に渡せばスナップショットが独立する', async () => {
+    const { clonePlan } = await import('./clone');
+    const p: Plan = { rooms: [], openings: [], furniture: [f()] };
+    const h = new History(p, 10, clonePlan);
+    p.furniture[0].x = 999;
+    expect(h.current.furniture[0].x).toBe(100);
+  });
+});

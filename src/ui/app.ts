@@ -1,4 +1,5 @@
 import { footprint, pointInPolygon, polygonBounds, rectPolygon, snap } from '../geometry/geometry';
+import { clonePlan } from '../model/clone';
 import { History } from '../model/history';
 import { newId } from '../model/id';
 import { duplicateFurniture, findIssues, nextRotation, rotateFurniture, type Issue } from '../model/ops';
@@ -31,7 +32,7 @@ export class App {
       magnet: true,
       showDims: true,
     };
-    this.history = new History(this.st.plan);
+    this.history = new History(this.st.plan, 100, clonePlan);
   }
 
   get plan() {
