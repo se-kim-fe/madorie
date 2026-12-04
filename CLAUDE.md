@@ -20,4 +20,4 @@
 - 座標はすべて cm。家具の x,y は中心。
 - 読み込む JSON は `parseProject` で必ず検証する。下絵はラスタ画像の data URL のみ（SVG 不可）。
 - ユーザー入力の文字列は `textContent`（`h()` / `s()` の子要素）でのみ DOM に入れる。`innerHTML` は使わない。
-- 本番環境は未定（静的サイトとして配置予定）。
+- 本番: Vercel（GitHub の main への push で自動デプロイ）。設定は `vercel.json`（ビルド前にテスト実行、セキュリティヘッダ）。
