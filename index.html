@@ -23,6 +23,7 @@
         <button id="btnRedo" title="やり直し (Ctrl+Shift+Z)">↷ やり直し</button>
         <span class="sep"></span>
         <button id="btnFit" title="全体を表示 (F)">全体表示</button>
+        <button id="btnClear" class="danger" title="間取り・家具・下絵をすべて削除">全部削除</button>
         <button id="btnSave">保存</button>
         <button id="btnLoad">読込</button>
         <button id="btnPng">画像書き出し</button>
@@ -157,8 +158,7 @@
           </select>
         </label>
         <label>専有面積 ㎡<input name="area" type="number" min="5" max="500" step="0.1" value="45" required /></label>
-        <label class="inline"><input name="keep" type="checkbox" checked /> 配置済みの家具を残す</label>
-        <p class="hint">典型的な形で作ります。部屋の大きさはあとで辺をドラッグするか、数値で調整できます。</p>
+        <p class="hint">今の間取り・家具・下絵は消えます（「戻す」で元に戻せます）。<br />典型的な形で作ります。部屋の大きさはあとで辺をドラッグするか、数値で調整できます。</p>
         <div class="btns end">
           <button type="button" data-close>キャンセル</button>
           <button value="ok" class="primary">作成</button>

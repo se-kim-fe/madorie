@@ -104,6 +104,27 @@ export class App {
     this.fit();
   }
 
+  /** 今の内容を丸ごと置き換える。履歴は残すので「戻す」で復元できる。 */
+  startOver(plan: Plan) {
+    this.st.plan = plan;
+    this.st.sel = null;
+    this.st.mode = { type: 'select' };
+    this.svg.classList.remove('crosshair');
+    this.history.push(plan);
+    this.persist();
+    this.fit();
+  }
+
+  get isEmpty() {
+    const p = this.st.plan;
+    return !p.rooms.length && !p.openings.length && !p.furniture.length && !p.underlay;
+  }
+
+  /** 部屋・建具・家具・下絵をすべて消す（登録した手持ち家具は残す） */
+  clearAll() {
+    this.startOver(emptyPlan());
+  }
+
   select(sel: Selection) {
     this.st.sel = sel;
     this.render();
@@ -176,21 +197,17 @@ export class App {
 
   // ---- 編集操作 ----
 
-  generate(type: LayoutType, areaM2: number, keepFurniture: boolean) {
+  /** 既存の内容は消して、テンプレから作り直す */
+  generate(type: LayoutType, areaM2: number) {
     const rooms = generateLayout(type, areaM2);
-    const plan: Plan = {
-      rooms,
-      openings: [],
-      furniture: keepFurniture ? this.st.plan.furniture : [],
-      underlay: this.st.plan.underlay,
-    };
+    const plan: Plan = { rooms, openings: [], furniture: [] };
     // 玄関に入口ドアを付ける
     const ent = rooms.find((r) => r.kind === 'entrance');
     if (ent) {
       const b = polygonBounds(ent.points);
       plan.openings.push({ id: newId('o'), kind: 'door', x: b.x + b.w / 2, y: b.y, length: Math.min(80, b.w - 10), rot: 0 });
     }
-    this.replacePlan(plan);
+    this.startOver(plan);
   }
 
   /** 家具を画面中央付近の空いている床に置く */

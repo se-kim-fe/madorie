@@ -329,6 +329,7 @@ export function renderStatus(app: App) {
 
   ($('#btnUndo') as HTMLButtonElement).disabled = !app.canUndo;
   ($('#btnRedo') as HTMLButtonElement).disabled = !app.canRedo;
+  ($('#btnClear') as HTMLButtonElement).disabled = app.isEmpty;
   const u = app.plan.underlay;
   ($('#btnCalibrate') as HTMLButtonElement).disabled = !u;
   ($('#btnUnderlayRemove') as HTMLButtonElement).disabled = !u;

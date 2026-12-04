@@ -41,7 +41,7 @@ newDialog.addEventListener('close', () => {
     toast('間取りと面積（5〜500㎡）を確認してください');
     return;
   }
-  app.generate(type as LayoutType, area, fd.get('keep') === 'on');
+  app.generate(type as LayoutType, area);
   toast(`${type}・${area}㎡ の間取りを作りました`);
 });
 btn('#btnNew', openNew);
@@ -62,7 +62,7 @@ fileImage.addEventListener('change', async () => {
   const u = await loadUnderlay(f);
   if (!u) return;
   if (fromImageFlow) {
-    app.replacePlan({ rooms: [], openings: [], furniture: app.plan.furniture, underlay: u });
+    app.startOver({ rooms: [], openings: [], furniture: [], underlay: u });
   } else {
     app.plan.underlay = u;
     app.commit();
@@ -168,6 +168,12 @@ $<HTMLInputElement>('#toggleDims').addEventListener('change', (e) => {
 btn('#btnUndo', () => app.undo());
 btn('#btnRedo', () => app.redo());
 btn('#btnFit', () => app.fit());
+btn('#btnClear', () => {
+  if (app.isEmpty) return;
+  if (!confirm('間取り・家具・下絵をすべて削除します。よろしいですか？\n（「戻す」で元に戻せます）')) return;
+  app.clearAll();
+  toast('すべて削除しました（「戻す」で元に戻せます）');
+});
 btn('#btnSave', () => saveJson(app));
 btn('#btnPng', () => void exportPng(app));
 const fileProject = $<HTMLInputElement>('#fileProject');
