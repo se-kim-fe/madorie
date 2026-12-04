@@ -1,7 +1,7 @@
 import { footprint, polygonArea, polygonBounds, polygonCentroid, toTatami, wallDistances } from '../geometry/geometry';
 import type { Issue } from '../model/ops';
 import type { Furniture, Opening, Pt, Room, RoomKind } from '../model/types';
-import { fmt, s } from '../ui/dom';
+import { fmt, isCoarsePointer, s } from '../ui/dom';
 import type { State } from '../ui/state';
 
 const FONT = "system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif";
@@ -268,7 +268,7 @@ function dimLines(f: Furniture, rooms: Pt[][], scale: number) {
 
 function roomHandles(r: Room, scale: number) {
   const g = s('g', {});
-  const rad = 6 / scale;
+  const rad = (isCoarsePointer() ? 12 : 6) / scale;
   r.points.forEach((p, i) => {
     const q = r.points[(i + 1) % r.points.length];
     const mx = (p.x + q.x) / 2;

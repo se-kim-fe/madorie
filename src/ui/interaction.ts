@@ -1,17 +1,29 @@
 import { footprint, moveEdge, snap } from '../geometry/geometry';
 import { magnetRect, magnetToWall } from '../geometry/magnet';
 import type { Pt } from '../model/types';
+import { pinchView } from '../geometry/view';
 import type { App } from './app';
+import { isCoarsePointer } from './dom';
 
 type Drag =
-  | { kind: 'pan'; startClient: Pt; startView: Pt; pendingSelect: { type: 'room'; id: string } | null; moved: boolean }
+  | {
+      kind: 'pan';
+      startClient: Pt;
+      startView: Pt;
+      pendingSelect: { type: 'room'; id: string } | null;
+      /** 描画・縮尺合わせ中のタップ位置（動かさずに離したら点を打つ） */
+      tap: { world: Pt; shift: boolean } | null;
+      moved: boolean;
+    }
   | { kind: 'furniture'; id: string; offset: Pt; moved: boolean }
   | { kind: 'opening'; id: string; offset: Pt; moved: boolean }
   | { kind: 'room'; id: string; start: Pt; orig: Pt[]; moved: boolean }
   | { kind: 'vertex'; id: string; i: number; moved: boolean }
   | { kind: 'edge'; id: string; i: number; orig: Pt[]; moved: boolean };
 
-const CLOSE_PX = 12;
+const closePx = () => (isCoarsePointer() ? 24 : 12);
+/** これ以上動いたらタップではなくドラッグとみなす（画面 px） */
+const tapSlop = () => (isCoarsePointer() ? 8 : 3);
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLElement && t.isContentEditable);
@@ -44,37 +56,74 @@ export function bindInteraction(app: App, onCalibrate: (a: Pt, b: Pt) => void) {
     };
   };
 
-  svg.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 && e.button !== 1) return;
-    svg.focus({ preventScroll: true });
-    const p = app.toWorld(e.clientX, e.clientY);
-    const mode = app.st.mode;
+  /** 画面上で押されている指（またはマウス） */
+  const pointers = new Map<number, Pt>();
+  let pinch: { view: { x: number; y: number; scale: number }; a: Pt; b: Pt; ids: [number, number] } | null = null;
+  const local = (p: Pt): Pt => {
+    const r = svg.getBoundingClientRect();
+    return { x: p.x - r.left, y: p.y - r.top };
+  };
 
-    if (e.button === 0 && mode.type === 'draw') {
+  /** 描画・縮尺合わせのタップ（ドラッグしなかったクリック）を処理する */
+  const handleTap = (p: Pt, shift: boolean) => {
+    const mode = app.st.mode;
+    if (mode.type === 'draw') {
       const pts = mode.points;
       if (pts.length >= 3) {
         const first = pts[0];
-        if (Math.hypot(first.x - p.x, first.y - p.y) * app.st.view.scale <= CLOSE_PX) {
+        if (Math.hypot(first.x - p.x, first.y - p.y) * app.st.view.scale <= closePx()) {
           app.finishDrawing();
           return;
         }
       }
-      pts.push(drawPoint(app, p, pts[pts.length - 1], e.shiftKey));
+      pts.push(drawPoint(app, p, pts[pts.length - 1], shift));
+      mode.cursor = null;
       app.render();
+    } else if (mode.type === 'calibrate') {
+      mode.points.push(p);
+      app.render();
+      if (mode.points.length === 2) onCalibrate(mode.points[0], mode.points[1]);
+    }
+  };
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.button !== 1) return;
+    svg.focus({ preventScroll: true });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      svg.setPointerCapture(e.pointerId);
+    } catch {
+      // 既に離された指などは捕捉できない。捕捉なしでも操作は続けられる
+    }
+
+    // 2 本目の指: それまでの操作をやめてピンチに切り替える
+    if (pointers.size === 2) {
+      if (drag && drag.kind !== 'pan' && drag.moved) app.commit();
+      drag = null;
+      svg.classList.remove('panning');
+      const [[ia, pa], [ib, pb]] = [...pointers.entries()];
+      pinch = { view: { ...app.st.view }, a: local(pa), b: local(pb), ids: [ia, ib] };
       return;
     }
-    if (e.button === 0 && mode.type === 'calibrate') {
-      mode.points.push(p);
-      if (mode.points.length === 2) {
-        const [a, b] = mode.points;
-        app.render();
-        onCalibrate(a, b);
-      } else app.render();
+    if (pointers.size > 2 || pinch) return;
+
+    const p = app.toWorld(e.clientX, e.clientY);
+    const mode = app.st.mode;
+
+    // 描画・縮尺合わせ中: ドラッグなら画面移動、タップなら点を打つ
+    if (mode.type !== 'select') {
+      drag = {
+        kind: 'pan',
+        startClient: { x: e.clientX, y: e.clientY },
+        startView: { x: app.st.view.x, y: app.st.view.y },
+        pendingSelect: null,
+        tap: e.button === 0 ? { world: p, shift: e.shiftKey } : null,
+        moved: false,
+      };
       return;
     }
 
     const t = e.button === 1 ? null : target(e);
-    svg.setPointerCapture(e.pointerId);
     const selId = app.st.sel?.id;
 
     if (t?.handle && app.st.sel?.type === 'room') {
@@ -109,13 +158,24 @@ export function bindInteraction(app: App, onCalibrate: (a: Pt, b: Pt) => void) {
       startClient: { x: e.clientX, y: e.clientY },
       startView: { x: app.st.view.x, y: app.st.view.y },
       pendingSelect: t?.kind === 'room' && t.id ? { type: 'room', id: t.id } : null,
+      tap: null,
       moved: false,
     };
   });
 
   svg.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) {
+      const a = pointers.get(pinch.ids[0]);
+      const b = pointers.get(pinch.ids[1]);
+      if (a && b) {
+        app.st.view = pinchView(pinch.view, pinch.a, pinch.b, local(a), local(b));
+        app.render();
+      }
+      return;
+    }
     const mode = app.st.mode;
-    if (!drag && mode.type !== 'select') {
+    if (!drag && mode.type !== 'select' && e.pointerType === 'mouse') {
       const raw = app.toWorld(e.clientX, e.clientY);
       mode.cursor = mode.type === 'draw' ? drawPoint(app, raw, mode.points[mode.points.length - 1], e.shiftKey) : raw;
       app.render();
@@ -131,7 +191,7 @@ export function bindInteraction(app: App, onCalibrate: (a: Pt, b: Pt) => void) {
       case 'pan': {
         const dx = e.clientX - drag.startClient.x;
         const dy = e.clientY - drag.startClient.y;
-        if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+        if (!drag.moved && Math.hypot(dx, dy) < tapSlop()) return;
         drag.moved = true;
         svg.classList.add('panning');
         app.st.view.x = drag.startView.x - dx / sc;
@@ -197,13 +257,21 @@ export function bindInteraction(app: App, onCalibrate: (a: Pt, b: Pt) => void) {
   });
 
   const end = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+    if (pinch) {
+      // 指が全部離れるまで、残った指では何もしない
+      if (pointers.size === 0) pinch = null;
+      return;
+    }
     if (!drag) return;
     const d = drag;
     drag = null;
     svg.classList.remove('panning');
-    if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
     if (d.kind === 'pan') {
-      if (!d.moved) app.select(d.pendingSelect);
+      if (d.moved || e.type === 'pointercancel') return;
+      if (d.tap) handleTap(d.tap.world, d.tap.shift);
+      else app.select(d.pendingSelect);
       return;
     }
     if (d.moved) app.commit();

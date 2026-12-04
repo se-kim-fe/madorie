@@ -65,3 +65,7 @@ export function download(filename: string, blob: Blob) {
 }
 
 export const fmt = (n: number, digits = 1) => n.toFixed(digits).replace(/\.0+$/, '');
+
+/** 主な入力が指（タッチ）か */
+export const isCoarsePointer = (): boolean =>
+  typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;

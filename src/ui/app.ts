@@ -1,6 +1,7 @@
 import { footprint, pointInPolygon, polygonBounds, rectPolygon, snap } from '../geometry/geometry';
 import { clonePlan } from '../model/clone';
 import { History } from '../model/history';
+import { clampScale } from '../geometry/view';
 import { calibrateByTatami } from '../model/scale';
 import { newId } from '../model/id';
 import { duplicateFurniture, findIssues, nextRotation, rotateFurniture, type Issue } from '../model/ops';
@@ -165,10 +166,16 @@ export class App {
 
   zoomAt(clientX: number, clientY: number, factor: number) {
     const before = this.toWorld(clientX, clientY);
-    const scale = Math.min(8, Math.max(0.08, this.st.view.scale * factor));
+    const scale = clampScale(this.st.view.scale * factor);
     const r = this.svg.getBoundingClientRect();
     this.st.view = { scale, x: before.x - (clientX - r.left) / scale, y: before.y - (clientY - r.top) / scale };
     this.render();
+  }
+
+  /** 画面中央を基準に拡大縮小 */
+  zoomBy(factor: number) {
+    const r = this.svg.getBoundingClientRect();
+    this.zoomAt(r.left + r.width / 2, r.top + r.height / 2, factor);
   }
 
   contentBounds(): Rect | null {

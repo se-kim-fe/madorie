@@ -482,10 +482,74 @@ dialog h2 {
   transform: translateX(-50%) translateY(0);
 }
 
+/* 図面上の操作バー・ズーム */
+.actionbar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  max-width: calc(100% - 20px);
+  overflow-x: auto;
+  z-index: 2;
+}
+.ab-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 4px;
+  white-space: nowrap;
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.zoombar {
+  position: absolute;
+  right: 10px;
+  bottom: 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 2;
+}
+.zoombar button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 16px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
+.toolbar-more {
+  display: contents;
+}
+.more-toggle {
+  display: none;
+}
+
 @media (max-width: 1000px) {
+  html,
+  body {
+    height: auto;
+  }
   .layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(420px, 60vh) auto auto;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .side {
+    overflow: visible;
+  }
+  .canvas-wrap {
+    height: 62vh;
+    min-height: 360px;
   }
   .canvas-wrap {
     order: 1;
@@ -502,4 +566,85 @@ dialog h2 {
 
 [hidden] {
   display: none !important;
+}
+
+/* スマホ */
+@media (max-width: 700px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .brand p {
+    display: none;
+  }
+  .brand .logo {
+    width: 26px;
+    height: 26px;
+    font-size: 15px;
+  }
+  .toolbar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    position: relative;
+  }
+  .toolbar .sep,
+  .wide {
+    display: none;
+  }
+  .toolbar button {
+    padding: 6px 9px;
+  }
+  .more-toggle {
+    display: inline-block;
+  }
+  .toolbar-more {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+    z-index: 10;
+    min-width: 160px;
+  }
+  .toolbar-more.open {
+    display: flex;
+  }
+  .toolbar-more button {
+    text-align: left;
+    border: none;
+  }
+  .canvas-wrap {
+    height: 58vh;
+  }
+  .statusbar #modeHint {
+    display: none;
+  }
+}
+
+/* 指で操作する端末: 押しやすく、キー操作の説明は隠す */
+@media (pointer: coarse) {
+  button {
+    min-height: 40px;
+  }
+  .zoombar button {
+    width: 44px;
+    height: 44px;
+  }
+  input,
+  select {
+    font-size: 16px;
+  }
+  .keys {
+    display: none;
+  }
 }

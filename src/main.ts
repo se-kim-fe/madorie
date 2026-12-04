@@ -6,7 +6,7 @@ import { App } from './ui/app';
 import { $, toast } from './ui/dom';
 import { bindInteraction } from './ui/interaction';
 import { exportPng, loadJson, loadUnderlay, saveJson } from './ui/io';
-import { renderCatalog, renderProps, renderStatus, renderSummary } from './ui/panels';
+import { renderActionbar, renderCatalog, renderProps, renderStatus, renderSummary } from './ui/panels';
 
 const svg = $<SVGSVGElement>('#canvas');
 const app = new App(svg);
@@ -15,6 +15,7 @@ app.onChange(renderCatalog);
 app.onChange(renderProps);
 app.onChange(renderSummary);
 app.onChange(renderStatus);
+app.onChange(renderActionbar);
 
 const btn = (sel: string, fn: () => void) => $(sel).addEventListener('click', fn);
 
@@ -168,6 +169,9 @@ $<HTMLInputElement>('#toggleDims').addEventListener('change', (e) => {
 btn('#btnUndo', () => app.undo());
 btn('#btnRedo', () => app.redo());
 btn('#btnFit', () => app.fit());
+btn('#zoomIn', () => app.zoomBy(1.25));
+btn('#zoomOut', () => app.zoomBy(0.8));
+btn('#zoomFit', () => app.fit());
 btn('#btnClear', () => {
   if (app.isEmpty) return;
   if (!confirm('間取り・家具・下絵をすべて削除します。よろしいですか？\n（「戻す」で元に戻せます）')) return;
@@ -197,3 +201,19 @@ app.fit();
 document.querySelectorAll<HTMLButtonElement>('dialog [data-close]').forEach((b) =>
   b.addEventListener('click', () => b.closest('dialog')?.close('cancel')),
 );
+
+// ---- スマホ: その他メニュー ----
+const more = $('#toolbarMore');
+const moreBtn = $('#btnMore');
+const setMore = (open: boolean) => {
+  more.classList.toggle('open', open);
+  moreBtn.setAttribute('aria-expanded', String(open));
+};
+moreBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setMore(!more.classList.contains('open'));
+});
+more.addEventListener('click', () => setMore(false));
+document.addEventListener('click', (e) => {
+  if (!more.contains(e.target as Node) && e.target !== moreBtn) setMore(false);
+});

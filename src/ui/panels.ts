@@ -43,7 +43,15 @@ export function renderCatalog(app: App) {
             const isCustom = app.st.custom.some((c) => c.id === it.id);
             const btn = h(
               'button',
-              { class: 'cat-item', title: `${it.name} を配置`, onclick: () => app.addFurniture(it) },
+              {
+                class: 'cat-item',
+                title: `${it.name} を配置`,
+                onclick: () => {
+                  app.addFurniture(it);
+                  // 縦並びの画面ではカタログが図面の下にあるので、図面まで戻す
+                  if (matchMedia('(max-width: 1000px)').matches) $('.canvas-wrap').scrollIntoView({ behavior: 'smooth', block: 'end' });
+                },
+              },
               h('span', { class: 'swatch', style: `background:${it.color}` }),
               h('span', { class: 'nm' }, it.name),
               h('span', { class: 'sz' }, `${it.w}×${it.d}cm`),
@@ -368,4 +376,56 @@ export function renderStatus(app: App) {
   $('#btnCalibrate').classList.toggle('active', m.type === 'calibrate');
 
   $('#empty').hidden = app.plan.rooms.length > 0 || !!u || m.type !== 'select';
+}
+
+// ---------- 図面上の操作バー ----------
+
+let actionKey: string | null = null;
+export function renderActionbar(app: App) {
+  const bar = $('#actionbar');
+  const m = app.st.mode;
+  const sel = app.st.sel;
+  const obj = app.selected();
+  const key =
+    m.type === 'draw'
+      ? `draw:${m.points.length}`
+      : m.type === 'calibrate'
+        ? `cal:${m.points.length}:${app.plan.rooms.length}`
+        : sel && obj
+          ? `${sel.type}:${sel.id}:${'name' in obj ? obj.name : ''}`
+          : '';
+  if (key === actionKey) return;
+  actionKey = key;
+
+  const b = (label: string, fn: () => void, opt: { cls?: string; disabled?: boolean; title?: string } = {}) =>
+    h('button', { class: opt.cls, disabled: opt.disabled, title: opt.title ?? label, onclick: fn }, label);
+  const label = (t: string) => h('span', { class: 'ab-label' }, t);
+  const items: HTMLElement[] = [];
+
+  if (m.type === 'draw') {
+    const n = m.points.length;
+    items.push(
+      label(n ? `角 ${n} 点` : 'タップで角を追加'),
+      b('1点戻す', () => {
+        m.points.pop();
+        app.render();
+      }, { disabled: n === 0 }),
+      b('完成', () => app.finishDrawing(), { cls: 'primary', disabled: n < 3 }),
+      b('中止', () => app.setMode({ type: 'select' })),
+    );
+  } else if (m.type === 'calibrate') {
+    items.push(label(`長さが分かる2点をタップ（${m.points.length}/2）`));
+    if (app.plan.underlay && app.plan.rooms.length === 0)
+      items.push(b('寸法なし→なぞる', () => app.setMode({ type: 'draw', points: [], cursor: null }), { title: '部屋をなぞってから帖数で縮尺を合わせる' }));
+    items.push(b('中止', () => app.setMode({ type: 'select' })));
+  } else if (sel && obj) {
+    const name = 'name' in obj ? obj.name : (obj as Opening).kind === 'door' ? 'ドア' : '窓';
+    items.push(label(name));
+    if (sel.type !== 'room') items.push(b('⟳ 回転', () => app.rotateSelected(), { title: '回転 (R)' }));
+    if (sel.type === 'furniture') items.push(b('複製', () => app.duplicateSelected(), { title: '複製 (Ctrl+D)' }));
+    items.push(b('削除', () => app.deleteSelected(), { cls: 'danger', title: '削除 (Delete)' }));
+    items.push(b('✕', () => app.select(null), { title: '選択解除 (Esc)', cls: 'ghost' }));
+  }
+  bar.replaceChildren(...items);
+  bar.hidden = items.length === 0;
 }
