@@ -256,7 +256,10 @@ export function bindInteraction(app: App, onCalibrate: (a: Pt, b: Pt) => void) {
     if (mod) return;
     const mode = app.st.mode;
     if (k === 'Escape') {
-      if (mode.type !== 'select') app.setMode({ type: 'select' });
+      // 寸法の無い図面: 縮尺合わせを飛ばして、すぐ部屋をなぞれるようにする
+      if (mode.type === 'calibrate' && app.plan.underlay && app.plan.rooms.length === 0)
+        app.setMode({ type: 'draw', points: [], cursor: null });
+      else if (mode.type !== 'select') app.setMode({ type: 'select' });
       else app.select(null);
       return;
     }

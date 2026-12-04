@@ -1,6 +1,7 @@
 import { footprint, pointInPolygon, polygonBounds, rectPolygon, snap } from '../geometry/geometry';
 import { clonePlan } from '../model/clone';
 import { History } from '../model/history';
+import { calibrateByTatami } from '../model/scale';
 import { newId } from '../model/id';
 import { duplicateFurniture, findIssues, nextRotation, rotateFurniture, type Issue } from '../model/ops';
 import type { CatalogItem, Furniture, Plan, Pt, Rect } from '../model/types';
@@ -274,6 +275,20 @@ export class App {
     this.st.sel = { type: 'room', id: room.id };
     this.commit();
     toast('部屋を追加しました。右のパネルで名前や種類を変えられます');
+  }
+
+  /** 部屋の帖数（図面の表記）から図面全体の縮尺を合わせる */
+  calibrateByRoomTatami(roomId: string, tatami: number) {
+    const next = calibrateByTatami(this.st.plan, roomId, tatami);
+    if (!next) {
+      toast('縮尺を合わせられませんでした');
+      return;
+    }
+    this.st.plan = next;
+    this.commit();
+    this.fit();
+    const room = next.rooms.find((r) => r.id === roomId);
+    toast(`${room?.name ?? '部屋'}が ${tatami}帖 になるよう縮尺を合わせました`);
   }
 
   rotateSelected() {

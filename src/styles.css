@@ -365,6 +365,25 @@ label.inline input[type='range'] {
 }
 
 /* プロパティ */
+.calib {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+  margin-top: 2px;
+}
+.calib h4 {
+  margin: 0;
+  font-size: 12px;
+}
+.inline-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.inline-input input {
+  width: 80px;
+}
+
 .props-title {
   display: flex;
   align-items: center;

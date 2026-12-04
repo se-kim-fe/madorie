@@ -70,7 +70,7 @@ fileImage.addEventListener('change', async () => {
   }
   showTab('plan');
   app.setMode({ type: 'calibrate', points: [], cursor: null });
-  toast('まず縮尺を合わせます。図面上で長さが分かる 2 点をクリックしてください', 5000);
+  toast('寸法が書いてあれば、その両端の 2 点をクリック。書いていなければ Esc → 部屋を1つなぞって帖数で合わせます', 7000);
 });
 
 const calibDialog = $<HTMLDialogElement>('#calibDialog');

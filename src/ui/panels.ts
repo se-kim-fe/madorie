@@ -157,6 +157,30 @@ function furnitureProps(app: App, f: Furniture, root: HTMLElement) {
   };
 }
 
+/** 図面に書かれた帖数から、下絵ごと全体の縮尺を合わせる */
+function calibBox(app: App, r: Room) {
+  const input = h('input', { name: 'calibTatami', type: 'number', min: 0.5, max: 200, step: 0.1, placeholder: '例: 6' });
+  const run = () => {
+    const n = clampNum(input.value, 0.5, 200);
+    if (n === null) {
+      toast('図面に書かれた帖数（0.5〜200）を入れてください');
+      return;
+    }
+    app.calibrateByRoomTatami(r.id, n);
+    input.value = '';
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') run();
+  });
+  return h(
+    'div',
+    { class: 'calib' },
+    h('h4', {}, '帖数で縮尺を合わせる'),
+    h('p', { class: 'hint' }, '寸法が書いていない間取り図用。図面に書かれたこの部屋の帖数を入れると、下絵とすべての部屋の縮尺を合わせます。'),
+    h('div', { class: 'inline-input' }, input, h('span', {}, '帖'), h('button', { class: 'primary', onclick: run }, '合わせる')),
+  );
+}
+
 function roomProps(app: App, r: Room, root: HTMLElement) {
   const upd = (fn: (x: Room) => void) =>
     app.update((p) => {
@@ -186,6 +210,7 @@ function roomProps(app: App, r: Room, root: HTMLElement) {
       sizeBox,
       area,
       h('p', { class: 'hint' }, '角（●）や辺（■）をドラッグして形を変えられます。'),
+      calibBox(app, r),
       h('div', { class: 'btns' }, h('button', { class: 'danger', onclick: () => app.deleteSelected() }, '部屋を削除')),
     ),
   );
