@@ -1,4 +1,4 @@
-import { ROOM_KINDS, type CatalogItem, type Furniture, type Opening, type Plan, type Pt, type Room, type RoomKind, type Rotation, type Underlay } from '../model/types';
+import { FURNITURE_ICONS, ROOM_KINDS, type FurnitureIcon, type CatalogItem, type Furniture, type Opening, type Plan, type Pt, type Room, type RoomKind, type Rotation, type Underlay } from '../model/types';
 
 export interface Project {
   plan: Plan;
@@ -53,10 +53,14 @@ const opening = (v: unknown, at: string): Opening => {
   };
 };
 
+/** 古いデータや未知の値は plain に寄せる */
+const icon = (v: unknown): FurnitureIcon => (FURNITURE_ICONS.includes(v as FurnitureIcon) ? (v as FurnitureIcon) : 'plain');
+
 const furniture = (v: unknown, at: string): Furniture => {
   const o = obj(v, at);
   return {
     id: str(o.id, `${at}.id`),
+    icon: icon(o.icon),
     name: str(o.name, `${at}.name`),
     w: num(o.w, `${at}.w`, 1, 2000),
     d: num(o.d, `${at}.d`, 1, 2000),
@@ -76,6 +80,8 @@ const underlay = (v: unknown, at: string): Underlay => {
   const src = typeof o.src === 'string' && isAllowedImageDataUrl(o.src) ? o.src : fail(`${at}.src: 画像形式が不正です`);
   return {
     src,
+    pxW: num(o.pxW, `${at}.pxW`, 1, 20000),
+    pxH: num(o.pxH, `${at}.pxH`, 1, 20000),
     x: num(o.x, `${at}.x`),
     y: num(o.y, `${at}.y`),
     cmPerPx: num(o.cmPerPx, `${at}.cmPerPx`, 1e-4, 1000),
@@ -90,6 +96,7 @@ const catalogItem = (v: unknown, at: string): CatalogItem => {
     id: str(o.id, `${at}.id`),
     name: str(o.name, `${at}.name`),
     category: str(o.category, `${at}.category`),
+    icon: icon(o.icon),
     w: num(o.w, `${at}.w`, 1, 2000),
     d: num(o.d, `${at}.d`, 1, 2000),
     color: color(o.color, `${at}.color`),

@@ -17,6 +17,7 @@ import type { Furniture } from '../model/types';
 
 const furn = (over: Partial<Furniture> = {}): Furniture => ({
   id: 'f',
+  icon: 'plain',
   name: 'x',
   w: 200,
   d: 100,
@@ -89,8 +90,11 @@ describe('isInsideFloor', () => {
   it('部屋内に収まれば true', () => {
     expect(isInsideFloor({ x: 10, y: 10, w: 100, h: 100 }, rooms)).toBe(true);
   });
-  it('隣り合う部屋にまたがっても床の上なら true', () => {
-    expect(isInsideFloor({ x: 250, y: 10, w: 100, h: 100 }, rooms)).toBe(true);
+  it('隣の部屋の部屋に収まれば true', () => {
+    expect(isInsideFloor({ x: 310, y: 10, w: 100, h: 100 }, rooms)).toBe(true);
+  });
+  it('壁をまたいで2部屋にかかれば false', () => {
+    expect(isInsideFloor({ x: 250, y: 10, w: 100, h: 100 }, rooms)).toBe(false);
   });
   it('はみ出せば false', () => {
     expect(isInsideFloor({ x: 250, y: 250, w: 100, h: 100 }, rooms)).toBe(false);

@@ -35,8 +35,12 @@ export interface Opening {
   rot: Rotation;
 }
 
+export const FURNITURE_ICONS = ['plain', 'bed', 'sofa', 'table', 'chair', 'desk', 'shelf', 'fridge', 'washer', 'tv', 'plant'] as const;
+export type FurnitureIcon = (typeof FURNITURE_ICONS)[number];
+
 export interface Furniture {
   id: string;
+  icon: FurnitureIcon;
   name: string;
   /** 幅（rot=0 のときの横） */
   w: number;
@@ -51,6 +55,9 @@ export interface Furniture {
 
 export interface Underlay {
   src: string;
+  /** 画像のピクセルサイズ */
+  pxW: number;
+  pxH: number;
   /** 画像左上の位置 */
   x: number;
   y: number;
@@ -71,6 +78,7 @@ export interface CatalogItem {
   id: string;
   name: string;
   category: string;
+  icon: FurnitureIcon;
   w: number;
   d: number;
   color: string;

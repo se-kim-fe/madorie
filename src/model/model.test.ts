@@ -5,7 +5,7 @@ import type { Furniture, Plan } from './types';
 import { rectPolygon } from '../geometry/geometry';
 
 const f = (over: Partial<Furniture> = {}): Furniture => ({
-  id: 'a', name: 'ベッド', w: 100, d: 200, x: 100, y: 150, rot: 0, color: '#ccc', ...over,
+  id: 'a', icon: 'bed', name: 'ベッド', w: 100, d: 200, x: 100, y: 150, rot: 0, color: '#ccc', ...over,
 });
 
 describe('History', () => {

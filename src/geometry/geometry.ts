@@ -101,11 +101,10 @@ export function pointInPolygon(p: Pt, poly: Pt[]): boolean {
 }
 
 /**
- * 矩形がいずれかの部屋（床）の上に完全に載っているか。
+ * 矩形がいずれか 1 つの部屋に完全に収まっているか（壁をまたぐ配置は不可）。
  * 矩形内を最大 10cm 間隔で標本化して判定する。
  */
 export function isInsideFloor(r: Rect, rooms: Pt[][]): boolean {
-  if (rooms.length === 0) return false;
   const inset = 0.5;
   const x0 = r.x + inset;
   const y0 = r.y + inset;
@@ -113,13 +112,9 @@ export function isInsideFloor(r: Rect, rooms: Pt[][]): boolean {
   const h = Math.max(0, r.h - inset * 2);
   const nx = Math.max(1, Math.ceil(w / 10));
   const ny = Math.max(1, Math.ceil(h / 10));
-  for (let i = 0; i <= nx; i++) {
-    for (let j = 0; j <= ny; j++) {
-      const p = { x: x0 + (w * i) / nx, y: y0 + (h * j) / ny };
-      if (!rooms.some((poly) => pointInPolygon(p, poly))) return false;
-    }
-  }
-  return true;
+  const samples: Pt[] = [];
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) samples.push({ x: x0 + (w * i) / nx, y: y0 + (h * j) / ny });
+  return rooms.some((poly) => samples.every((p) => pointInPolygon(p, poly)));
 }
 
 export interface WallDistances {
