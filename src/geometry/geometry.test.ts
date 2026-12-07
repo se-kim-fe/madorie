@@ -179,3 +179,25 @@ describe('moveEdge', () => {
     expect(polygonBounds(moved)).toEqual({ x: 0, y: 0, w: 100, h: 160 });
   });
 });
+
+describe('rotatePolygon90', () => {
+  it('外接矩形の中心を軸に時計回り90°回す', async () => {
+    const { rotatePolygon90 } = await import('./geometry');
+    const r = rotatePolygon90(rectPolygon({ x: 0, y: 0, w: 400, h: 200 }));
+    expect(polygonBounds(r)).toEqual({ x: 100, y: -100, w: 200, h: 400 });
+  });
+  it('L字も面積を保つ', async () => {
+    const { rotatePolygon90 } = await import('./geometry');
+    const l = [
+      { x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 100 },
+      { x: 100, y: 100 }, { x: 100, y: 200 }, { x: 0, y: 200 },
+    ];
+    expect(polygonArea(rotatePolygon90(l))).toBeCloseTo(3);
+  });
+  it('4回で元に戻る', async () => {
+    const { rotatePolygon90 } = await import('./geometry');
+    const p = rectPolygon({ x: 10, y: 20, w: 330, h: 255 });
+    const r = rotatePolygon90(rotatePolygon90(rotatePolygon90(rotatePolygon90(p))));
+    expect(polygonBounds(r)).toEqual(polygonBounds(p));
+  });
+});

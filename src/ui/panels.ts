@@ -48,8 +48,10 @@ export function renderCatalog(app: App) {
                 title: `${it.name} を配置`,
                 onclick: () => {
                   app.addFurniture(it);
-                  // 縦並びの画面ではカタログが図面の下にあるので、図面まで戻す
-                  if (matchMedia('(max-width: 1000px)').matches) $('.canvas-wrap').scrollIntoView({ behavior: 'smooth', block: 'end' });
+                  document.dispatchEvent(new Event('madorie:added'));
+                  // タブレット幅ではカタログが図面の下にあるので、図面まで戻す
+                  if (matchMedia('(min-width: 701px) and (max-width: 1000px)').matches)
+                    $('.canvas-wrap').scrollIntoView({ behavior: 'smooth', block: 'end' });
                 },
               },
               h('span', { class: 'swatch', style: `background:${it.color}` }),
@@ -219,7 +221,7 @@ function roomProps(app: App, r: Room, root: HTMLElement) {
       area,
       h('p', { class: 'hint' }, '角（●）や辺（■）をドラッグして形を変えられます。'),
       calibBox(app, r),
-      h('div', { class: 'btns' }, h('button', { class: 'danger', onclick: () => app.deleteSelected() }, '部屋を削除')),
+      h('div', { class: 'btns' }, h('button', { onclick: () => app.rotateSelected(), title: 'R' }, '⟳ 90°回転'), h('button', { class: 'danger', onclick: () => app.deleteSelected() }, '部屋を削除')),
     ),
   );
   let rectMode: boolean | null = null;
@@ -421,8 +423,9 @@ export function renderActionbar(app: App) {
   } else if (sel && obj) {
     const name = 'name' in obj ? obj.name : (obj as Opening).kind === 'door' ? 'ドア' : '窓';
     items.push(label(name));
-    if (sel.type !== 'room') items.push(b('⟳ 回転', () => app.rotateSelected(), { title: '回転 (R)' }));
+    items.push(b('⟳ 回転', () => app.rotateSelected(), { title: '回転 (R)' }));
     if (sel.type === 'furniture') items.push(b('複製', () => app.duplicateSelected(), { title: '複製 (Ctrl+D)' }));
+    items.push(b('詳細', () => document.dispatchEvent(new Event('madorie:details')), { cls: 'mobile-only', title: 'サイズ・名前を変える' }));
     items.push(b('削除', () => app.deleteSelected(), { cls: 'danger', title: '削除 (Delete)' }));
     items.push(b('✕', () => app.select(null), { title: '選択解除 (Esc)', cls: 'ghost' }));
   }

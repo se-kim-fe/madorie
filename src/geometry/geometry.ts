@@ -194,3 +194,12 @@ export function moveEdge(points: Pt[], i: number, p: Pt): Pt[] {
 export function translatePoints(points: Pt[], dx: number, dy: number): Pt[] {
   return points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
 }
+
+/** 外接矩形の中心を軸に、時計回りに 90° 回す（画面座標は y が下向き） */
+export function rotatePolygon90(points: Pt[]): Pt[] {
+  const b = polygonBounds(points);
+  const cx = b.x + b.w / 2;
+  const cy = b.y + b.h / 2;
+  const r = (v: number) => Math.round(v * 10) / 10;
+  return points.map((p) => ({ x: r(cx - (p.y - cy)), y: r(cy + (p.x - cx)) }));
+}

@@ -27,3 +27,23 @@ describe('pinchView', () => {
     expect(v.scale).toBe(1);
   });
 });
+
+describe('zoomLimits', () => {
+  it('全体表示の倍率を基準に、縮小は半分まで・拡大は6倍まで', async () => {
+    const { zoomLimits } = await import('./view');
+    expect(zoomLimits(0.4)).toEqual({ min: 0.2, max: 2.4000000000000004 });
+  });
+  it('絶対的な上限・下限を超えない', async () => {
+    const { zoomLimits } = await import('./view');
+    expect(zoomLimits(5).max).toBe(MAX_SCALE);
+    expect(zoomLimits(0.01).min).toBe(MIN_SCALE);
+  });
+  it('clampScale は範囲を指定できる', () => {
+    expect(clampScale(10, { min: 0.2, max: 2 })).toBe(2);
+    expect(clampScale(0.1, { min: 0.2, max: 2 })).toBe(0.2);
+  });
+  it('pinchView も範囲を守る', () => {
+    const v = pinchView({ x: 0, y: 0, scale: 1 }, { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 0 }, { x: 100, y: 0 }, { min: 0.5, max: 2 });
+    expect(v.scale).toBe(2);
+  });
+});

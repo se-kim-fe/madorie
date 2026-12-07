@@ -18,6 +18,8 @@ app.onChange(renderStatus);
 app.onChange(renderActionbar);
 
 const btn = (sel: string, fn: () => void) => $(sel).addEventListener('click', fn);
+/** パネルから何かを置いたとき（スマホではパネルを閉じて結果を見せる） */
+const added = () => document.dispatchEvent(new Event('madorie:added'));
 
 // ---- タブ ----
 const showTab = (name: string) => {
@@ -70,6 +72,7 @@ fileImage.addEventListener('change', async () => {
     app.fit();
   }
   showTab('plan');
+  added();
   app.setMode({ type: 'calibrate', points: [], cursor: null });
   toast('寸法が書いてあれば、その両端の 2 点をクリック。書いていなければ Esc → 部屋を1つなぞって帖数で合わせます', 7000);
 });
@@ -111,6 +114,7 @@ bindInteraction(app, (a, b) => {
 btn('#btnCalibrate', () => {
   if (!app.plan.underlay) return;
   app.setMode(app.st.mode.type === 'calibrate' ? { type: 'select' } : { type: 'calibrate', points: [], cursor: null });
+  added();
 });
 $<HTMLInputElement>('#underlayOpacity').addEventListener('input', (e) => {
   const u = app.plan.underlay;
@@ -131,10 +135,13 @@ btn('#btnUnderlayRemove', () => {
 });
 
 // ---- 部屋・建具 ----
-btn('#btnAddRoom', () => app.addRoom());
-btn('#btnDrawRoom', () => app.setMode(app.st.mode.type === 'draw' ? { type: 'select' } : { type: 'draw', points: [], cursor: null }));
-btn('#btnAddDoor', () => app.addOpening('door'));
-btn('#btnAddWindow', () => app.addOpening('window'));
+btn('#btnAddRoom', () => (app.addRoom(), added()));
+btn('#btnDrawRoom', () => {
+  app.setMode(app.st.mode.type === 'draw' ? { type: 'select' } : { type: 'draw', points: [], cursor: null });
+  added();
+});
+btn('#btnAddDoor', () => (app.addOpening('door'), added()));
+btn('#btnAddWindow', () => (app.addOpening('window'), added()));
 
 // ---- 手持ち家具 ----
 const customForm = $<HTMLFormElement>('#customForm');
@@ -153,6 +160,7 @@ customForm.addEventListener('submit', (e) => {
   const item = app.saveCustom({ name, w, d, color, icon: FURNITURE_ICONS.includes(icon as FurnitureIcon) ? (icon as FurnitureIcon) : 'plain' });
   app.addFurniture(item);
   customForm.reset();
+  added();
 });
 
 // ---- 表示設定 ----
@@ -217,3 +225,42 @@ more.addEventListener('click', () => setMore(false));
 document.addEventListener('click', (e) => {
   if (!more.contains(e.target as Node) && e.target !== moreBtn) setMore(false);
 });
+
+// ---- スマホ: 下から出るパネル ----
+const isPhone = () => matchMedia('(max-width: 700px)').matches;
+const sheetLeft = $('#sheetLeft');
+const sheetRight = $('#sheetRight');
+let openSheet: string | null = null;
+const navButtons = document.querySelectorAll<HTMLButtonElement>('.mobile-nav [data-sheet]');
+const closeSheets = () => {
+  openSheet = null;
+  sheetLeft.classList.remove('open');
+  sheetRight.classList.remove('open');
+  navButtons.forEach((b) => b.classList.remove('active'));
+};
+const showSheet = (name: string) => {
+  if (openSheet === name) {
+    closeSheets();
+    return;
+  }
+  closeSheets();
+  openSheet = name;
+  if (name === 'info') sheetRight.classList.add('open');
+  else {
+    showTab(name);
+    sheetLeft.classList.add('open');
+  }
+  navButtons.forEach((b) => b.classList.toggle('active', b.dataset.sheet === name));
+};
+navButtons.forEach((b) => b.addEventListener('click', () => showSheet(b.dataset.sheet!)));
+document.querySelectorAll('[data-sheet-close]').forEach((b) => b.addEventListener('click', closeSheets));
+// 図面に触れたらパネルを閉じる
+svg.addEventListener('pointerdown', () => {
+  if (isPhone() && openSheet) closeSheets();
+});
+// パネル内で家具や部屋を追加したら、置いた結果が見えるよう閉じる
+document.addEventListener('madorie:added', () => {
+  if (isPhone()) closeSheets();
+});
+// 操作バーの「詳細」
+document.addEventListener('madorie:details', () => showSheet('info'));
