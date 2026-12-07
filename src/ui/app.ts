@@ -1,7 +1,7 @@
-import { footprint, pointInPolygon, polygonBounds, rectPolygon, snap } from '../geometry/geometry';
+import { footprint, pointInPolygon, polygonBounds, rectPolygon, rotatePolygon90, snap } from '../geometry/geometry';
 import { clonePlan } from '../model/clone';
 import { History } from '../model/history';
-import { clampScale } from '../geometry/view';
+import { clampScale, MAX_SCALE, MIN_SCALE, zoomLimits, type ZoomLimits } from '../geometry/view';
 import { calibrateByTatami } from '../model/scale';
 import { newId } from '../model/id';
 import { duplicateFurniture, findIssues, nextRotation, rotateFurniture, type Issue } from '../model/ops';
@@ -166,7 +166,7 @@ export class App {
 
   zoomAt(clientX: number, clientY: number, factor: number) {
     const before = this.toWorld(clientX, clientY);
-    const scale = clampScale(this.st.view.scale * factor);
+    const scale = clampScale(this.st.view.scale * factor, this.zoomLimits());
     const r = this.svg.getBoundingClientRect();
     this.st.view = { scale, x: before.x - (clientX - r.left) / scale, y: before.y - (clientY - r.top) / scale };
     this.render();
@@ -190,14 +190,28 @@ export class App {
     return pts.length ? polygonBounds(pts) : null;
   }
 
+  /** 全体が収まる倍率（内容が無ければ null） */
+  fitScale(): number | null {
+    const b = this.contentBounds();
+    if (!b) return null;
+    const { w, h } = this.viewportSize();
+    const pad = 60;
+    return clampScale(Math.min((w - pad * 2) / Math.max(b.w, 1), (h - pad * 2 - 30) / Math.max(b.h, 1)));
+  }
+
+  /** 拡大縮小できる範囲（全体表示の倍率が基準） */
+  zoomLimits(): ZoomLimits {
+    const f = this.fitScale();
+    return f ? zoomLimits(f) : { min: MIN_SCALE, max: MAX_SCALE };
+  }
+
   fit() {
     const b = this.contentBounds();
     const { w, h } = this.viewportSize();
-    if (!b) {
+    const scale = this.fitScale();
+    if (!b || !scale) {
       this.st.view = { scale: 1, x: -w / 2, y: -h / 2 };
     } else {
-      const pad = 60;
-      const scale = Math.min(8, Math.max(0.08, Math.min((w - pad * 2) / Math.max(b.w, 1), (h - pad * 2 - 30) / Math.max(b.h, 1))));
       this.st.view = { scale, x: b.x + b.w / 2 - w / 2 / scale, y: b.y + b.h / 2 - (h - 30) / 2 / scale };
     }
     this.render();
@@ -305,6 +319,8 @@ export class App {
       this.update((p) => (p.furniture = p.furniture.map((f) => (f.id === s.id ? rotateFurniture(f) : f))));
     } else if (s.type === 'opening') {
       this.update((p) => (p.openings = p.openings.map((o) => (o.id === s.id ? { ...o, rot: nextRotation(o.rot) } : o))));
+    } else if (s.type === 'room') {
+      this.update((p) => (p.rooms = p.rooms.map((r) => (r.id === s.id ? { ...r, points: rotatePolygon90(r.points) } : r))));
     }
   }
 

@@ -356,6 +356,17 @@ function modeOverlay(st: State) {
       s('circle', { cx: m.points[0].x, cy: m.points[0].y, r: 12 / sc, fill: 'none', stroke: ACCENT, 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }),
     );
   if (m.cursor && m.points.length > 0 && m.type === 'draw') g.append(segmentLabel(m.points[m.points.length - 1], m.cursor, sc));
+  if (m.cursor) {
+    // 照準（指で操作するときに打つ位置が見えるように）
+    const c = m.cursor;
+    const L = 18 / sc;
+    const col = m.type === 'draw' ? ACCENT : '#ea580c';
+    g.append(
+      s('line', { x1: c.x - L, y1: c.y, x2: c.x + L, y2: c.y, stroke: col, 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }),
+      s('line', { x1: c.x, y1: c.y - L, x2: c.x, y2: c.y + L, stroke: col, 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }),
+      s('circle', { cx: c.x, cy: c.y, r: 6 / sc, fill: 'none', stroke: col, 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }),
+    );
+  }
   return g;
 }
 

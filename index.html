@@ -36,7 +36,8 @@
     </header>
 
     <main class="layout">
-      <aside class="side left">
+      <aside class="side left" id="sheetLeft">
+        <button class="sheet-close" data-sheet-close>閉じる ▾</button>
         <nav class="tabs" role="tablist">
           <button class="tab active" data-tab="furniture" role="tab">家具</button>
           <button class="tab" data-tab="plan" role="tab">間取り</button>
@@ -141,7 +142,8 @@
         </div>
       </section>
 
-      <aside class="side right">
+      <aside class="side right" id="sheetRight">
+        <button class="sheet-close" data-sheet-close>閉じる ▾</button>
         <div class="card" id="props"></div>
         <div class="card" id="summary"></div>
         <div class="card keys">
@@ -156,6 +158,12 @@
         </div>
       </aside>
     </main>
+
+    <nav class="mobile-nav" aria-label="パネル">
+      <button data-sheet="furniture">＋ 家具</button>
+      <button data-sheet="plan">間取り</button>
+      <button data-sheet="info">詳細</button>
+    </nav>
 
     <dialog id="newDialog">
       <form method="dialog" class="form" id="newForm">
